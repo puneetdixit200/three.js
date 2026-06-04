@@ -7,6 +7,10 @@ import { Plane } from './Plane.js';
 const _sphere = /*@__PURE__*/ new Sphere();
 const _defaultSpriteCenter = /*@__PURE__*/ new Vector2( 0.5, 0.5 );
 const _vector = /*@__PURE__*/ new Vector3();
+const _vector2 = /*@__PURE__*/ new Vector3();
+const _vector3 = /*@__PURE__*/ new Vector3();
+const _min = /*@__PURE__*/ new Vector3();
+const _max = /*@__PURE__*/ new Vector3();
 
 /**
  * Frustums are used to determine what is inside the camera's field of view.
@@ -240,6 +244,12 @@ class Frustum {
 
 		}
 
+		if ( ! _intersectsBoxAxes( planes, box ) ) {
+
+			return false;
+
+		}
+
 		return true;
 
 	}
@@ -281,5 +291,92 @@ class Frustum {
 
 }
 
+function _intersectsBoxAxes( planes, box ) {
+
+	_min.set( + Infinity, + Infinity, + Infinity );
+	_max.set( - Infinity, - Infinity, - Infinity );
+
+	let points = 0;
+
+	for ( let i = 0; i < 4; i ++ ) {
+
+		for ( let j = i + 1; j < 5; j ++ ) {
+
+			for ( let k = j + 1; k < 6; k ++ ) {
+
+				if ( _intersectPlanes( planes[ i ], planes[ j ], planes[ k ] ) && _containsPoint( planes, _vector ) ) {
+
+					_min.min( _vector );
+					_max.max( _vector );
+					points ++;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	if ( points === 0 ) {
+
+		return true;
+
+	}
+
+	return ! (
+		_max.x < box.min.x || _min.x > box.max.x ||
+		_max.y < box.min.y || _min.y > box.max.y ||
+		_max.z < box.min.z || _min.z > box.max.z
+	);
+
+}
+
+function _intersectPlanes( planeA, planeB, planeC ) {
+
+	const normalA = planeA.normal;
+	const normalB = planeB.normal;
+	const normalC = planeC.normal;
+
+	_vector2.crossVectors( normalB, normalC );
+
+	const denominator = normalA.dot( _vector2 );
+
+	if ( denominator === 0 ) {
+
+		return false;
+
+	}
+
+	_vector.copy( _vector2 ).multiplyScalar( - planeA.constant );
+	_vector.addScaledVector( _vector3.crossVectors( normalC, normalA ), - planeB.constant );
+	_vector.addScaledVector( _vector3.crossVectors( normalA, normalB ), - planeC.constant );
+	_vector.divideScalar( denominator );
+
+	if ( ! isFinite( _vector.x ) || ! isFinite( _vector.y ) || ! isFinite( _vector.z ) ) {
+
+		return false;
+
+	}
+
+	return true;
+
+}
+
+function _containsPoint( planes, point ) {
+
+	for ( let i = 0; i < 6; i ++ ) {
+
+		if ( planes[ i ].distanceToPoint( point ) < - Number.EPSILON ) {
+
+			return false;
+
+		}
+
+	}
+
+	return true;
+
+}
 
 export { Frustum };

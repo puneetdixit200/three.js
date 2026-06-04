@@ -249,6 +249,41 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'intersectsBox/large box outside frustum', ( assert ) => {
+
+			const m = new Matrix4().makePerspective( - 1, 1, 1, - 1, 1, 100 );
+			const a = new Frustum().setFromProjectionMatrix( m );
+			const box = new Box3(
+				new Vector3( - 200, - 200, - 200 ),
+				new Vector3( - 190, - 190, - 80 )
+			);
+
+			assert.notOk( a.intersectsBox( box ), 'No intersection' );
+
+		} );
+
+		QUnit.test( 'intersectsBox/large box outside reordered frustum', ( assert ) => {
+
+			const m = new Matrix4().makePerspective( - 1, 1, 1, - 1, 1, 100 );
+			const a = new Frustum().setFromProjectionMatrix( m );
+			const planes = a.planes;
+			const b = new Frustum(
+				planes[ 5 ].clone(),
+				planes[ 0 ].clone(),
+				planes[ 2 ].clone(),
+				planes[ 4 ].clone(),
+				planes[ 1 ].clone(),
+				planes[ 3 ].clone()
+			);
+			const box = new Box3(
+				new Vector3( - 200, - 200, - 200 ),
+				new Vector3( - 190, - 190, - 80 )
+			);
+
+			assert.notOk( b.intersectsBox( box ), 'No intersection' );
+
+		} );
+
 	} );
 
 } );
